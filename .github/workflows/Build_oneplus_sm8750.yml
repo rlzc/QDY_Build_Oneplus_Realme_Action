@@ -145,7 +145,7 @@ on:
 jobs:
   build:
     name: Build_${{ github.event.inputs.device_name }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
       DEVICES_NAME:           ${{ github.event.inputs.device_name }}
@@ -271,16 +271,12 @@ jobs:
           rm -rf kernel_workspace
           mkdir kernel_workspace
           cd kernel_workspace
-          sudo apt-mark hold firefox &&
-          sudo apt-mark hold libc-bin &&
-          sudo apt purge man-db &&
-          sudo rm -rf /var/lib/man-db/auto-update &&
-          sudo apt update &&
-          sudo apt-get install -y --no-install-recommends binutils python-is-python3 libssl-dev libelf-dev dos2unix p7zip-full zstd &
-          wget --tries=5 --retry-connrefused --timeout=30 https://github.com/cctv18/oppo_oplus_realme_sm8750/raw/refs/heads/main/lib/ccache-x86-64 -O ccache &&
-          sudo cp -f ./ccache /usr/bin/ccache &&
-          sudo chmod +x /usr/bin/ccache &&
-          rm -f ./ccache
+          sudo apt-mark hold firefox
+          sudo apt-mark hold libc-bin
+          sudo apt purge -y man-db
+          sudo rm -rf /var/lib/man-db/auto-update
+          sudo apt update
+          sudo apt-get install -y --no-install-recommends binutils python-is-python3 libssl-dev libelf-dev dos2unix p7zip-full zstd ccache
           if ! command -v ccache >/dev/null 2>&1 || ! ccache --version >/dev/null 2>&1; then
             echo "::error::ccache 安装失败"
             exit 1
