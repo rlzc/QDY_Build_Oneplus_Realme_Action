@@ -102,6 +102,9 @@ def install_standard_anykernel(root: Path) -> None:
         if path.is_file():
             path.unlink()
             safe_print(f"Removed legacy loader payload: {relative}")
+    for path in root.glob("*.txt"):
+        path.unlink()
+        safe_print(f"Removed legacy text payload: {path.name}")
 
 
 def clean_ak3(root: Path) -> None:
