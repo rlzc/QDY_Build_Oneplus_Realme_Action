@@ -92,6 +92,18 @@ def text_cleanup(path: Path) -> None:
         safe_print(f"Text branding cleaned: {path}")
 
 
+def install_standard_anykernel(root: Path) -> None:
+    template = Path(__file__).with_name("anykernel_jiaxi.sh")
+    if not template.is_file():
+        raise FileNotFoundError(template)
+    (root / "anykernel.sh").write_bytes(template.read_bytes())
+    for relative in ("Jiaxi.txt", "tools/ak3-loader", "tools/patch_android"):
+        path = root / relative
+        if path.is_file():
+            path.unlink()
+            safe_print(f"Removed legacy loader payload: {relative}")
+
+
 def clean_ak3(root: Path) -> None:
     if not root.is_dir():
         raise FileNotFoundError(root)
@@ -102,6 +114,7 @@ def clean_ak3(root: Path) -> None:
             clean_image(path)
             continue
         text_cleanup(path)
+    install_standard_anykernel(root)
     for path in sorted(root.rglob("*"), reverse=True):
         if not path.is_file():
             continue
@@ -114,6 +127,12 @@ def clean_ak3(root: Path) -> None:
 def verify_ak3(root: Path) -> None:
     if not root.is_dir():
         raise FileNotFoundError(root)
+    for relative in ("tools/ak3-loader", "tools/patch_android", "Jiaxi.txt"):
+        if (root / relative).exists():
+            raise RuntimeError(f"legacy loader payload remains: {relative}")
+    anykernel = root / "anykernel.sh"
+    if not anykernel.is_file() or b"kernel.string=KernelSU by Jiaxi" not in anykernel.read_bytes():
+        raise RuntimeError("Jiaxi anykernel.sh was not installed")
     for path in sorted(root.rglob("*")):
         if not path.is_file() or path.name == "kernel.7z":
             continue
