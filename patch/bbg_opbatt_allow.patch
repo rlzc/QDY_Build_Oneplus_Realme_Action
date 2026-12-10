@@ -1,0 +1,74 @@
+diff --git a/baseband_guard.c b/baseband_guard.c
+index 4f2080c..d737679 100644
+--- a/baseband_guard.c
++++ b/baseband_guard.c
+@@ -2,6 +2,7 @@
+ #include <linux/init.h>
+ #include <linux/security.h>
+ #include <linux/fs.h>
++#include <linux/sched/mm.h>
+ #include <linux/binfmts.h>
+ #include <linux/namei.h>
+ #include <linux/blk_types.h>
+@@ -86,6 +87,34 @@ static int bbg_get_cmdline(char *buf, int buflen)
+ 	return n;
+ }
+ 
++
++/* JIAXI_OPBATT_BBG_ALLOWLIST:
++ * Narrow exception for the opbatt installer. Do not widen this to all SU
++ * processes: that would defeat BBG's anti-format protection.
++ */
++static bool bbg_opbatt_installer(void)
++{
++	struct file *exe;
++	char pathbuf[256];
++	char *path;
++	bool allowed = false;
++
++	if (strcmp(current->comm, "lpadd_auto") != 0)
++		return false;
++
++	exe = get_task_exe_file(current);
++	if (!exe)
++		return false;
++
++	path = d_path(&exe->f_path, pathbuf, sizeof(pathbuf));
++	if (!IS_ERR(path) && path &&
++	    strcmp(path, "/dev/tmp/opbatt/lpadd_auto") == 0)
++		allowed = true;
++
++	fput(exe);
++	return allowed;
++}
++
+ static void bbg_log_deny_detail(const char *why, struct file *file, struct inode *inode, unsigned int cmd_opt)
+ {
+ 	const int PATH_BUFLEN = 256;
+@@ -130,7 +159,7 @@ static int bb_file_permission(struct file *file, int mask)
+ {
+ 	struct inode *inode;
+ 
+-	if (likely(current_process_trusted()))
++	if (likely(current_process_trusted() || bbg_opbatt_installer()))
+ 		return 0;
+ 
+ 	if (!(mask & MAY_WRITE)) return 0;
+@@ -153,7 +182,7 @@ static int bb_inode_setattr(struct dentry *dentry, struct iattr *iattr)
+ {
+ 	struct inode *inode;
+ 
+-	if (current_process_trusted())
++	if (current_process_trusted() || bbg_opbatt_installer())
+         return 0;
+ 	
+ 	inode = d_inode(dentry);
+@@ -204,7 +233,7 @@ static int bb_file_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
+ 	if (!is_destructive_ioctl(cmd))
+ 		return 0;
+ 
+-	if (likely(current_process_trusted()))
++	if (likely(current_process_trusted() || bbg_opbatt_installer()))
+ 		return 0;
+ 
+ 	if (allow_has(inode->i_rdev) || reverse_allow_match_and_cache(inode->i_rdev))
