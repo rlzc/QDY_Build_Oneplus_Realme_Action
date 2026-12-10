@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Remove QDY branding from the generated Image and AnyKernel3 tree.
+
+The image replacements are deliberately length-preserving: the original
+firmware contains C strings in read-only data, so replacing a string with a
+shorter one plus NUL padding keeps all addresses and sizes unchanged.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+QDY = "秋刀鱼".encode("utf-8")
+IMAGE_REPLACEMENTS = (
+    (b"TG@qdykernel", b"TG@Jiaxi"),
+    (b"https://t.me/qdykernel", b"Jiaxi"),
+    (b"qdykernel", b"Jiaxi"),
+    (QDY, b"Jiaxi"),
+)
+TEXT_REPLACEMENTS = (
+    (b"TG@qdykernel", b"TG@Jiaxi"),
+    (b"https://t.me/qdykernel", b"Jiaxi"),
+    (b"qdykernel", b"Jiaxi"),
+    (b"QDY", b"JIAXI"),
+    (b"qdy", b"Jiaxi"),
+    (QDY, b"Jiaxi"),
+    (b"Q1udaoyu", b"Jiaxi"),
+    (b"Re-TG@Jiaxi", b"Re-Jiaxi"),
+)
+
+
+def safe_print(message: str) -> None:
+    print(message.encode("utf-8", "backslashreplace").decode("ascii", "backslashreplace"))
+
+
+def fixed_replace(data: bytearray, old: bytes, new: bytes) -> int:
+    if len(new) > len(old):
+        raise ValueError(f"replacement too long: {old!r} -> {new!r}")
+    padded = new + b"\0" * (len(old) - len(new))
+    count = 0
+    pos = 0
+    while True:
+        i = data.find(old, pos)
+        if i < 0:
+            return count
+        data[i : i + len(old)] = padded
+        count += 1
+        pos = i + len(old)
+
+
+def verify_no_qdy_blob(data: bytes, label: str) -> None:
+    leaked = []
+    for token in (b"qdy", b"QDY", b"qdykernel", QDY):
+        if token in data:
+            leaked.append(token.decode("utf-8", "replace"))
+    if leaked:
+        raise RuntimeError(f"{label}: QDY branding remains: {leaked}")
+
+
+def clean_image(path: Path) -> None:
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    data = bytearray(path.read_bytes())
+    total = 0
+    for old, new in IMAGE_REPLACEMENTS:
+        total += fixed_replace(data, old, new)
+    verify_no_qdy_blob(bytes(data), str(path))
+    path.write_bytes(data)
+    safe_print(f"Image branding cleaned: {path} replacements={total}")
+
+
+def text_cleanup(path: Path) -> None:
+    try:
+        data = path.read_bytes()
+        data.decode("utf-8")
+    except UnicodeDecodeError:
+        return
+    original = data
+    for old, new in TEXT_REPLACEMENTS:
+        data = data.replace(old, new)
+    if path.name == "anykernel.sh":
+        text = data.decode("utf-8")
+        text = re.sub(r"(?m)^kernel\.string=.*$", "kernel.string=KernelSU by Jiaxi", text)
+        data = text.encode("utf-8")
+    if path.name == "update-binary":
+        data = data.replace(b"AnyKernel3 by osm0sis @ xda-developers", b"AnyKernel3 by Jiaxi")
+        data = data.replace(b"AnyKernel3 by osm0sis", b"AnyKernel3 by Jiaxi")
+    if data != original:
+        path.write_bytes(data)
+        safe_print(f"Text branding cleaned: {path}")
+
+
+def clean_ak3(root: Path) -> None:
+    if not root.is_dir():
+        raise FileNotFoundError(root)
+    for path in sorted(root.rglob("*")):
+        if not path.is_file():
+            continue
+        if path.name == "Image":
+            clean_image(path)
+            continue
+        text_cleanup(path)
+    for path in sorted(root.rglob("*"), reverse=True):
+        if not path.is_file():
+            continue
+        if "qdy" in path.name.lower() or "秋刀鱼" in path.name:
+            target = path.with_name("Jiaxi" + path.suffix)
+            path.rename(target)
+            safe_print(f"Renamed: {path.name} -> {target.name}")
+
+
+def verify_ak3(root: Path) -> None:
+    if not root.is_dir():
+        raise FileNotFoundError(root)
+    for path in sorted(root.rglob("*")):
+        if not path.is_file() or path.name == "kernel.7z":
+            continue
+        data = path.read_bytes()
+        try:
+            data.decode("utf-8")
+        except UnicodeDecodeError:
+            continue
+        verify_no_qdy_blob(data, str(path))
+    for path in root.rglob("*"):
+        if "qdy" in path.name.lower() or "秋刀鱼" in path.name:
+            raise RuntimeError(f"QDY-named file remains: {path}")
+    safe_print(f"AK3 branding verification passed: {root}")
+
+
+def main() -> None:
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
+    except Exception:
+        pass
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=("image", "ak3", "verify"))
+    parser.add_argument("path")
+    args = parser.parse_args()
+    path = Path(args.path).resolve()
+    if args.mode == "image":
+        clean_image(path)
+    elif args.mode == "ak3":
+        clean_ak3(path)
+    else:
+        verify_ak3(path)
+
+
+if __name__ == "__main__":
+    main()

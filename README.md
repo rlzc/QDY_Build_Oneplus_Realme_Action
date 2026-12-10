@@ -1,167 +1,85 @@
-# OnePlus/Realme SM8750 内核构建项目
+# Jiaxi OnePlus/Realme SM8750 Kernel Build
 
-**`简体中文`** | [English](README-en.md)<br>
+基于公开的 OnePlus/Realme SM8750 内核构建流程整理的个人分支，目标设备包括一加 13 等 SM8750 机型。
 
-[![GitHub](https://img.shields.io/badge/-GitHub|@showdo-181717?logo=github&logoColor=white&style=flat-square)](https://github.com/showdo/Build_Oneplus_Realme_Action)
-[![Telegram](https://img.shields.io/badge/Telegram-频道-blue.svg?logo=telegram)](https://t.me/qdykernel)
-[![酷安|主页](https://img.shields.io/badge/酷安|主页-3DDC84?style=flat-square&logo=android&logoColor=white)](http://www.coolapk.com/u/1624571)
-[![Workflow Status](https://img.shields.io/github/actions/workflow/status/showdo/Build_Oneplus_Realme_Action/Build_oneplus_sm8750.yml?label=Build&logo=github-actions&style=flat-square)](https://github.com/showdo/Build_Oneplus_Realme_Action/actions)
-<br>
+本分支的重点：
 
----
+- 清理原有的 原有上游推广信息；
+- 内核和管理器显示名称统一为 `Re-Jiaxi`；
+- 加入可选的 BBR 三档配置；
+- 保留 CUBIC、SUSFS、KPM、LZ4、Droidspaces、ADIOS、风驰和 BBG 等选项；
+- 生成 AK3 包后再做品牌清理和校验，避免只改 workflow 文本但产物仍有残留。
 
-## 📖 项目简介
+## 分支
 
-本项目提供基于 **GitHub Actions** 的自动化内核编译工作流，支持 **OnePlus** 和 **Realme** 多款搭载 **SM8750** 平台的设备。通过高度集成的脚本，实现一键编译包含 **(Re)SukiSU**、**SUSFS**、**风驰调度** 等功能的 OKI 内核。
-
-### ✨ 主要特性
-
-- 🚀 **全自动化编译** - 基于 GitHub Actions，无需本地环境
-- 🔧 **多种 KSU 支持** - ReSukiSU / SukiSU-Ultra 可选
-- 📱 **多机型适配** - 支持 10 款 OnePlus/Realme 设备
-- ⚡ **性能优化** - 集成完美风驰调度补
-- 💾 **ccache 缓存** - 智能缓存管理，首次编译使用公共缓存提速 50%，二次编译提速 80%
-- 📦 **开箱即用** - 自动生成 AnyKernel3 刷入包
-
----
-
-## 📱 支持的设备
-
-| 序号 | 设备名称 | 代号 | 平台 |
-|------|---------|------|------|
-| 1 | 一加 13 | `oneplus_13` | SM8750 |
-| 2 | 一加 Ace 5 Pro | `oneplus_ace5_pro` | SM8750 |
-| 3 | 一加 Ace 6 | `oneplus_ace_6` | SM8750 |
-| 4 | 一加 13T | `oneplus_13t` | SM8750 |
-| 5 | 一加 Pad 2 Pro | `oneplus_pad_2_pro` | SM8750 |
-| 6 | 一加 Ace5 至尊版 | `oneplus_ace5_ultra` | MT6991 |
-| 7 | 真我 GT 7 | `realme_GT7` | MT6991 |
-| 8 | 真我 GT 7 Pro | `realme_GT7pro` | SM8750 |
-| 9 | 真我 GT 7 Pro 竞速 | `realme_GT7pro_Speed` | SM8750 |
-| 10 | 真我 GT 8 | `realme_GT8` | SM8750 |
-
----
-
-## 🎯 快速开始
-
-### 方式一：GitHub Actions 云编译（推荐）
-
-#### 步骤 1. Fork 本仓库
-
-点击仓库右上角的 **Fork** 按钮，将本仓库复制到你自己的 GitHub 账户。
-
-#### 步骤 2. 运行工作流
-
-1. 进入你 Fork 的仓库
-2. 点击 **Actions** 标签页
-3. 选择对应的工作流（见下方说明）
-4. 点击 **Run workflow** 按钮
-5. 填写编译参数
-6. 等待编译完成（首次构建约12分钟）
-7. 在 **Artifacts** 中下载编译产物
-
-### 📋 可用工作流
-
-| 工作流 | 说明 | 适用场景 |
-|--------|------|----------|
-| [Build_oneplus_sm8750](.github/workflows/Build_oneplus_sm8750.yml) | 完整内核编译（含 KSU/SUSFS 等） | 集成KSU获取ROOT |
-| [Build_kernel_only](.github/workflows/Build_kernel_only.yml) | 无 Root 官方源码编译 | 仅需官方内核，不集成 KSU |
-| [clean-caches](.github/workflows/clean-caches.yml) | 清理 ccache 缓存 | 缓存异常或需要重新编译时 |
-| [Clear_All_Workflow](.github/workflows/Clear_All_Workflow.yml) | 清理工作流运行记录 | 保证Action界面整洁
-
----
-
-## 🔧 高级功能
-
-
-#### 使用公共缓存
-
-项目会自动从 [Public_Ccache_SM8750](https://github.com/showdo/Build_Oneplus_Realme_Action/releases/tag/Public_Ccache_SM8750) 下载公共缓存，首次编译也能享受加速。
-
-#### 清理旧缓存
-
-当构建时间超过 8 分钟时，会自动清理旧的 ccache 缓存，避免占用过多 GitHub 存储空间。也可手动运行 [clean-caches](.github/workflows/clean-caches.yml) 工作流清理全部缓存。
-
----
-
-### 日志分析
-
-#### 查看编译日志
-
-1. 进入 **Actions** 页面
-2. 点击对应的 workflow 运行记录
-3. 展开各个步骤查看详细输出
-4. 重点关注报错步骤
-
-#### 关键日志标记
-
-```
-[INFO]    - 一般信息
-[SUCCESS] - 成功完成
-[ERROR]   - 错误（需立即处理）
+```text
+main             原仓库基线
+jiaxi-bbr-clean  当前修改分支
 ```
 
----
+本分支不会修改 `main`，需要确认后再合并。
 
-## 🔗 相关资源
+## 主要输入
 
-### 相关项目
+| 输入 | 说明 |
+|---|---|
+| `device_name` | 目标机型，一加 13 选择 `oneplus_13` |
+| `ksu_type` | `bakasu` / `sukisu` / `ksunext` / `ksu` / `none` |
+| `enable_susfs` | 是否启用 SUSFS |
+| `kpm_enable` | 是否启用 KPM |
+| `lz4_enable` | lz4 1.10.0 + zstd 1.5.7 |
+| `lz4kd_enable` | LZ4KD 补丁 |
+| `droidspaces_enable` | `false` / `standard` / `extend` |
+| `enable_ReKernel` | Re-Kernel |
+| `enable_Adios` | ADIOS 调度器 |
+| `enable_scx` | 风驰调度 |
+| `better_net` | 网络功能增强 |
+| `enable_bbg` | BBG 基带守护 |
+| `bbr_enable` | `false` / `true` / `default` |
+| `ccache_update` | 更新 ccache |
+| `ccache_debug` | 上传 ccache 调试日志 |
 
-- [OnePlus 内核开源](https://github.com/OnePlusOSS/kernel_manifest)
-- [SukiSU-Ultra 项目](https://github.com/SukiSU-Ultra/SukiSU-Ultra)
-- [ReSukiSU 项目](https://github.com/ReSukiSU/ReSukiSU)
-- [风驰调度补丁](https://github.com/Numbersf/SCHED_PATCH)
+## BBR 选项
 
-### 社区支持
-
-- **Telegram 频道**: [@qdykernel](https://t.me/qdykernel)
-- **酷安主页**: [@showdo](http://www.coolapk.com/u/1624571)
-- **GitHub Issues**: [提交问题](https://github.com/showdo/Build_Oneplus_Realme_Action/issues)
-
-### 感谢
-
-本项目构建支持来自：
-- [HanKuCha](https://github.com/HanKuCha/oneplus13_a5p_sukisu)
-- [cctv18](https://github.com/cctv18) - 工具链和补丁支持
-
----
-
-## 📜 许可证
-
-本项目采用 **GPL-3.0** 许可证。
-
-```
-Copyright (C) 2024 showdo
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this program.  If not, see <https://www.gnu.org/licenses/>.
+```text
+false    不加入额外拥塞控制算法
+true     加入 BBR/CUBIC/Vegas/NV/Westwood/HTCP，但默认仍为 CUBIC
+default  加入上述算法，并将 BBR 设为默认
 ```
 
----
+`default` 会在构建时检查生成的 `out/.config`，必须包含：
 
-## 📈 项目统计
+```text
+CONFIG_TCP_CONG_BBR=y
+CONFIG_DEFAULT_TCP_CONG="bbr"
+```
 
-[![Star History Chart](https://api.star-history.com/svg?repos=showdo/Build_Oneplus_Realme_Action&type=Date)](https://star-history.com/#showdo/Build_Oneplus_Realme_Action&Date)
+刷入后验证：
 
----
+```sh
+su -c 'sysctl -n net.ipv4.tcp_congestion_control'
+su -c 'sysctl -n net.ipv4.tcp_available_congestion_control'
+```
 
-## 📞 联系方式
+## 构建
 
-如有问题或建议，请通过以下方式联系：
+1. 打开 GitHub Actions；
+2. 选择 `Build_oneplus_sm8750`；
+3. 选择机型 `oneplus_13`；
+4. 需要 BBR 默认时选择 `bbr_enable=default`；
+5. 首次建议将 `enable_release` 设为 `false`，只检查构建；
+6. 构建成功后下载 AK3 artifact。
 
-- **Telegram**: [@qdykernel](https://t.me/qdykernel)
-- **GitHub Issues**: [新建 Issue](https://github.com/showdo/Build_Oneplus_Realme_Action/issues)
-- **酷安**: 私信 [@Q1udaoyu](http://www.coolapk.com/u/1624571)
+## 品牌清理
 
----
-**维护状态**: 停止维护
+构建流程会在打包前处理内核 Image 和后处理 AK3：
+
+- 删除/替换 原有上游推广字符串；
+- `kernel.string` 统一为 `KernelSU by Jiaxi`；
+- `AnyKernel3` 显示为 `AnyKernel3 by Jiaxi`；
+- 内核版本显示目标为 `...-Re-Jiaxi`；
+- 打包后执行残留检查，发现原上游推广字符串会直接让构建失败。
+
+## 安全提醒
+
+刷入第三方内核前备份 `boot`/`init_boot`，确认 fastboot 可用，并确保有回档方案。
