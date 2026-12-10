@@ -165,7 +165,7 @@ jobs:
       ENABLE_BBG:             ${{ github.event.inputs.enable_bbg }}
       BBR_ENABLE:             ${{ github.event.inputs.bbr_enable }}
       CCACHE_UPDATE:          ${{ github.event.inputs.ccache_update }}
-      CCACHE_DEBUG:           ${{ github.event.inputs.ccache_debug }}
+      CCACHE_DEBUG_ENABLED:   ${{ github.event.inputs.ccache_debug }}
     outputs:
       ksuver: ${{ steps.ksu_step.outputs.ksuver }}
     steps:
@@ -936,7 +936,7 @@ jobs:
           key: ccache-${{ env.DEVICES_NAME }}${{ env.CACHE_VARIANT }}-${{ github.run_id }}
 
       - name: Upload ccache debug log
-        if: ${{ env.CCACHE_DEBUG == 'true' }}
+        if: ${{ env.CCACHE_DEBUG_ENABLED == 'true' }}
         uses: actions/upload-artifact@v6
         with:
           name: ccache-debug-log
