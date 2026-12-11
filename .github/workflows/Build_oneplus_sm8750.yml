@@ -1006,6 +1006,57 @@ jobs:
           ./main.bin "make_anykernel3"
           rm -rf ./main.bin
 
+      - name: Add soft device check metadata
+        run: |
+          case "$DEVICES_NAME" in
+            oneplus_13) TARGET_LABEL='OnePlus 13' ;;
+            oneplus_ace5_pro) TARGET_LABEL='OnePlus Ace 5 Pro' ;;
+            oneplus_ace_6) TARGET_LABEL='OnePlus Ace 6' ;;
+            oneplus_13t) TARGET_LABEL='OnePlus 13T' ;;
+            oneplus_pad_2) TARGET_LABEL='OnePlus Pad 2' ;;
+            oneplus_pad_2_pro) TARGET_LABEL='OnePlus Pad 2 Pro' ;;
+            oneplus_ace5_ultra) TARGET_LABEL='OnePlus Ace 5 Ultra' ;;
+            realme_GT7) TARGET_LABEL='Realme GT 7' ;;
+            realme_GT7pro) TARGET_LABEL='Realme GT 7 Pro' ;;
+            realme_GT7pro_Speed) TARGET_LABEL='Realme GT 7 Pro Speed' ;;
+            realme_GT8) TARGET_LABEL='Realme GT 8' ;;
+            *) TARGET_LABEL="$DEVICES_NAME" ;;
+          esac
+          KERNEL_MAJOR=$(awk -F= '/^VERSION[[:space:]]*=/ {gsub(/[[:space:]]/,"",$2); print $2}' kernel_workspace/common/Makefile)
+          KERNEL_PATCH=$(awk -F= '/^PATCHLEVEL[[:space:]]*=/ {gsub(/[[:space:]]/,"",$2); print $2}' kernel_workspace/common/Makefile)
+          KERNEL_SUBLEVEL=$(awk -F= '/^SUBLEVEL[[:space:]]*=/ {gsub(/[[:space:]]/,"",$2); print $2}' kernel_workspace/common/Makefile)
+          KERNEL_VERSION="${KERNEL_MAJOR}.${KERNEL_PATCH}.${KERNEL_SUBLEVEL}"
+          KERNEL_RELEASE=""
+          for release_file in kernel_workspace/common/out/include/config/kernel.release kernel_workspace/common/include/config/kernel.release; do
+            if [ -f "$release_file" ]; then
+              KERNEL_RELEASE=$(cat "$release_file")
+              break
+            fi
+          done
+          [ -n "$KERNEL_RELEASE" ] || KERNEL_RELEASE="${KERNEL_VERSION}${DEFAULT_SUFFIX:-}"
+          [ -n "$REPO_MANIFEST" ] || REPO_MANIFEST=unknown
+          [ -n "$SCHED_FILE" ] || SCHED_FILE=unknown
+          [ -n "$KERNEL_TIME" ] || KERNEL_TIME=unknown
+          FEATURES="bbr=${BBR_ENABLE};kpm=${KPM_ENABLE};susfs=${ENABLE_SUSFS};lz4=${LZ4_ENABLE};lz4kd=${LZ4KD_ENABLE};droidspaces=${ENABLE_DROIDSPACES};rekernel=${ENABLE_REKERNEL};adios=${ENABLE_ADIOS};scx=${ENABLE_SCX};better_net=${BETTER_NET};bbg=${ENABLE_BBG}"
+          printf '%s\n' \
+            "target_device=$DEVICES_NAME" \
+            "target_label=$TARGET_LABEL" \
+            "source_branch=$REPO_MANIFEST" \
+            "scheduler_patch=$SCHED_FILE" \
+            "kernel_version=$KERNEL_VERSION" \
+            "kernel_release=$KERNEL_RELEASE" \
+            "kernel_suffix=${DEFAULT_SUFFIX:-unknown}" \
+            "kernel_build_time=$KERNEL_TIME" \
+            "ksu_type=$KSU_TYPE" \
+            "ksu_version=${KSUVER:-unknown}" \
+            "build_id=$GITHUB_RUN_ID" \
+            "build_commit=$GITHUB_SHA" \
+            "features=$FEATURES" \
+            "soft_check_version=1" \
+            > ./AnyKernel3/jiaxi-build-info
+          echo "=== jiaxi-build-info ==="
+          cat ./AnyKernel3/jiaxi-build-info
+
       - name: Clean and verify Jiaxi branding in AnyKernel3
         run: |
           python .github/scripts/jiaxi_branding.py ak3 ./AnyKernel3

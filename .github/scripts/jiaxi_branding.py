@@ -148,6 +148,31 @@ def verify_ak3(root: Path) -> None:
     for path in root.rglob("*"):
         if "qdy" in path.name.lower() or "秋刀鱼" in path.name:
             raise RuntimeError(f"QDY-named file remains: {path}")
+    soft_info = root / "jiaxi-build-info"
+    if not soft_info.is_file():
+        raise RuntimeError("soft device check metadata is missing")
+    soft_text = soft_info.read_text(encoding="utf-8", errors="replace")
+    present = {
+        line.split("=", 1)[0]
+        for line in soft_text.splitlines()
+        if "=" in line and not line.lstrip().startswith("#")
+    }
+    required = {
+        "target_device",
+        "target_label",
+        "source_branch",
+        "kernel_version",
+        "kernel_release",
+        "ksu_type",
+        "ksu_version",
+        "build_id",
+        "soft_check_version",
+    }
+    missing = sorted(required - present)
+    if missing:
+        raise RuntimeError(f"soft device check metadata missing keys: {missing}")
+    if "soft_check_version=1" not in soft_text:
+        raise RuntimeError("unsupported soft device check metadata version")
     safe_print(f"AK3 branding verification passed: {root}")
 
 
