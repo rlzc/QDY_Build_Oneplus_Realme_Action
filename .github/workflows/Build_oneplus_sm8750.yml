@@ -1057,6 +1057,13 @@ jobs:
           echo "=== jiaxi-build-info ==="
           cat ./AnyKernel3/jiaxi-build-info
 
+      - name: Generate package documentation
+        run: |
+          python .github/scripts/jiaxi_package_readme.py ./AnyKernel3
+          echo "=== package documentation ==="
+          ls -l ./AnyKernel3/Re-Jiaxi-说明与更新日志.md
+          sed -n '1,24p' "./AnyKernel3/Re-Jiaxi-说明与更新日志.md"
+
       - name: Clean and verify Jiaxi branding in AnyKernel3
         run: |
           python .github/scripts/jiaxi_branding.py ak3 ./AnyKernel3

@@ -173,6 +173,18 @@ def verify_ak3(root: Path) -> None:
         raise RuntimeError(f"soft device check metadata missing keys: {missing}")
     if "soft_check_version=1" not in soft_text:
         raise RuntimeError("unsupported soft device check metadata version")
+    package_doc = root / "Re-Jiaxi-说明与更新日志.md"
+    if not package_doc.is_file():
+        raise RuntimeError("package documentation is missing")
+    package_doc_text = package_doc.read_text(encoding="utf-8", errors="replace")
+    for marker in (
+        "# Re-Jiaxi 内核包说明与更新日志",
+        "## 二、本包参数解释",
+        "## 三、BBG 与电池模块",
+        "## 四、刷入时的软性机型提醒",
+    ):
+        if marker not in package_doc_text:
+            raise RuntimeError(f"package documentation missing marker: {marker}")
     safe_print(f"AK3 branding verification passed: {root}")
 
 
