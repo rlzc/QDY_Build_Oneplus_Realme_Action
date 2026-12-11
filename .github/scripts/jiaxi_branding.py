@@ -181,7 +181,7 @@ def verify_ak3(root: Path) -> None:
         "# Re-Jiaxi 内核包说明与更新日志",
         "## 二、本包参数解释",
         "## 三、BBG 与电池模块",
-        "## 四、刷入时的软性机型提醒",
+        "## 四、刷入前信息核对与强制确认",
     ):
         if marker not in package_doc_text:
             raise RuntimeError(f"package documentation missing marker: {marker}")
