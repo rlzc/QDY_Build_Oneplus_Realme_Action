@@ -136,6 +136,13 @@ def verify_ak3(root: Path) -> None:
     anykernel = root / "anykernel.sh"
     if not anykernel.is_file() or b"kernel.string=KernelSU by Jiaxi" not in anykernel.read_bytes():
         raise RuntimeError("Jiaxi anykernel.sh was not installed")
+    anykernel_text = anykernel.read_text(encoding="utf-8", errors="replace")
+    if "/system/bin/getevent" not in anykernel_text:
+        raise RuntimeError("AnyKernel3 volume-key reader must use the absolute getevent path")
+    if 'getevent -qlc 1 $_soft_events' in anykernel_text:
+        raise RuntimeError("AnyKernel3 passes multiple devices to getevent; this fails immediately")
+    if '"$_soft_getevent" -qlc 1 >' not in anykernel_text:
+        raise RuntimeError("AnyKernel3 all-device getevent confirmation check is missing")
     for path in sorted(root.rglob("*")):
         if not path.is_file() or path.name == "kernel.7z":
             continue

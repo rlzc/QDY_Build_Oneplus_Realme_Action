@@ -250,16 +250,32 @@ soft_device_check() {
   ui_print "=============================================="
 }
 
+soft_find_getevent() {
+  for _soft_candidate in /system/bin/getevent /system/xbin/getevent /vendor/bin/getevent; do
+    if [ -x "$_soft_candidate" ]; then
+      printf '%s\n' "$_soft_candidate"
+      return 0
+    fi
+  done
+  if command -v getevent >/dev/null 2>&1; then
+    command -v getevent
+    return 0
+  fi
+  return 1
+}
+
 soft_confirm_continue() {
   _soft_result=""
-  _soft_events=""
-  if command -v getevent >/dev/null 2>&1; then
-    for _soft_event in /dev/input/event*; do
-      [ -e "$_soft_event" ] && _soft_events="$_soft_events $_soft_event"
-    done
-  fi
+  _soft_getevent="$(soft_find_getevent || true)"
+  _soft_has_input=0
+  for _soft_event in /dev/input/event*; do
+    if [ -e "$_soft_event" ]; then
+      _soft_has_input=1
+      break
+    fi
+  done
 
-  if [ -n "$_soft_events" ]; then
+  if [ -n "$_soft_getevent" ] && [ "$_soft_has_input" -eq 1 ]; then
     _soft_key_file="$home/.jiaxi-soft-key"
     rm -f "$_soft_key_file"
     ui_print " "
@@ -270,10 +286,13 @@ soft_confirm_continue() {
     ui_print "=============================================="
     ui_print "继续刷入会写入当前设备的 boot/init_boot 分区。"
     ui_print "未收到明确按键前，不会解包或执行任何写入操作。"
+    ui_print "安装器正在监听全部输入设备，请现在按音量上键或音量下键。"
     while [ -z "$_soft_result" ]; do
-      getevent -qlc 1 $_soft_events > "$_soft_key_file" 2>/dev/null
-      if [ $? -ne 0 ]; then
+      "$_soft_getevent" -qlc 1 > "$_soft_key_file" 2>/dev/null
+      _soft_getevent_rc=$?
+      if [ "$_soft_getevent_rc" -ne 0 ]; then
         ui_print "无法读取音量键输入。"
+        ui_print "诊断：getevent=$_soft_getevent，返回值=$_soft_getevent_rc。"
         ui_print "为防止误刷，安装器将退出，不执行写入。"
         rm -f "$_soft_key_file"
         abort "未获得明确确认，安装已取消。"
